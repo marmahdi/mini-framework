@@ -1,14 +1,8 @@
 // /framework/dom.js
-/**
- * dom.js — Virtual DOM core
- *
- * createElement: builds a lightweight JS object describing a DOM node
- * render:        turns that object into real DOM nodes
- * patch:         diffs old vs new vnode trees and updates only what changed
- */
 
 export function createElement(tag, attrs = {}, ...children) {
-  // Support component functions: createElement(MyComponent, { foo: 'bar' })
+
+  // function is treated as a component, called with all attributes + children
   if (typeof tag === "function") {
     return tag({ ...attrs, children: children.flat() });
   }
@@ -21,7 +15,7 @@ export function createElement(tag, attrs = {}, ...children) {
       // Raw strings / numbers become text vnodes
       typeof child === "object" && child !== null
         ? child
-        : { tag: "#text", value: String(child ?? "") }
+        : { tag: "#text", value: String(child ?? "") } //if not object, convert it to text vnode
     ),
   };
 }
@@ -30,7 +24,7 @@ export function createDOMNode(vnode) {
   // Text node
   if (vnode.tag === "#text") {
     const node = document.createTextNode(vnode.value);
-    vnode._el = node;
+    vnode._el = node; //a refrence that points vnode to its corresponding DOM node
     return node;
   }
 
@@ -49,20 +43,15 @@ export function createDOMNode(vnode) {
   return el;
 }
 
-/**
- * Mounts a vnode into a real container element, replacing its contents.
- */
 export function render(vnode, container) {
-  container.innerHTML = "";
+  container.innerHTML = ""; //clears the container for a fresh render
   const node = createDOMNode(vnode);
   container.appendChild(node);
   return node;
 }
 
-// ─── Patching (diffing) ────────────────────────────────────────────────────
 
 export function patch(domNode, oldVnode, newVnode) {
-  // Nothing to do
   if (oldVnode === newVnode) return domNode;
 
   // Text nodes
@@ -74,14 +63,13 @@ export function patch(domNode, oldVnode, newVnode) {
     return domNode;
   }
 
-  // Different tag types → replace entirely
   if (oldVnode.tag !== newVnode.tag) {
     const newNode = createDOMNode(newVnode);
     domNode.parentNode && domNode.parentNode.replaceChild(newNode, domNode);
     return newNode;
   }
 
-  // Same tag → update attrs and recurse into children
+  // Same tag -> update attrs and recurse into children
   newVnode._el = domNode;
   patchAttrs(domNode, oldVnode.attrs || {}, newVnode.attrs || {});
   patchChildren(domNode, oldVnode.children || [], newVnode.children || []);
@@ -89,31 +77,19 @@ export function patch(domNode, oldVnode, newVnode) {
   return domNode;
 }
 
-/**
- * Reconciles a list of children using keys when present.
- *
- * Strategy:
- * 1. Build a lookup of old keyed children by key.
- * 2. Walk the new children in order. For each:
- *    - If it has a key and a matching old node exists, MOVE/PATCH that
- *      existing DOM node into the correct position (preserves identity —
- *      this is what keeps checkbox .checked state attached to the right todo).
- *    - If no match, create a brand new DOM node.
- * 3. Remove any old DOM nodes whose keys are no longer present.
- *
- * Unkeyed children (no `key` attr) fall back to index-based matching,
- * same as before — keys are opt-in but required for any reorderable list.
- */
 function patchChildren(domNode, oldChildren, newChildren) {
+  // Checks if any child has a key, to use keyed diffing. Otherwise, fall back to index-based patching
   const hasKeys = newChildren.some((c) => c.key != null) ||
                   oldChildren.some((c) => c.key != null);
 
+  // no keys are present = index
   if (!hasKeys) {
     patchChildrenByIndex(domNode, oldChildren, newChildren);
     return;
   }
 
   // Map old keyed children: key -> { vnode, domNode }
+  // For each old child with a key, store an object containing the vnode and its associated DOM node.
   const oldByKey = new Map();
   oldChildren.forEach((child, i) => {
     if (child.key != null) {
@@ -121,33 +97,29 @@ function patchChildren(domNode, oldChildren, newChildren) {
     }
   });
 
-  const usedOldNodes = new Set();
+  const usedOldNodes = new Set(); //tracks DOM nodes reused during diffing to avoid removing them later
   let referenceNode = domNode.firstChild;
 
   newChildren.forEach((newChild) => {
     let resultNode;
 
     if (newChild.key != null && oldByKey.has(newChild.key)) {
-      // Found an existing DOM node for this key — patch it in place,
-      // preserving its identity (and therefore its live properties).
       const { vnode: oldChild, domNode: existingNode } = oldByKey.get(newChild.key);
       resultNode = patch(existingNode, oldChild, newChild);
       usedOldNodes.add(existingNode);
     } else {
-      // No matching key — this is a genuinely new item.
+      // No matching key - this is a new item.
       resultNode = createDOMNode(newChild);
     }
 
-    // Ensure correct order: if resultNode isn't already at the cursor
-    // position, move it there. insertBefore on an existing node MOVES it.
     if (resultNode !== referenceNode) {
       domNode.insertBefore(resultNode, referenceNode);
     } else {
-      referenceNode = referenceNode.nextSibling;
+      referenceNode = referenceNode.nextSibling; //if it is at the correct position, move referenceNode forward.
     }
   });
 
-  // Remove old DOM nodes that weren't reused (their key no longer exists).
+  // Remove old DOM nodes that weren't reused
   oldByKey.forEach(({ domNode: oldNode }) => {
     if (!usedOldNodes.has(oldNode) && oldNode.parentNode === domNode) {
       domNode.removeChild(oldNode);
@@ -155,10 +127,7 @@ function patchChildren(domNode, oldChildren, newChildren) {
   });
 }
 
-/**
- * Original index-based matching, used only when no children in the list
- * declare a `key`. Fine for static/non-reorderable content.
- */
+
 function patchChildrenByIndex(domNode, oldChildren, newChildren) {
   const max = Math.max(oldChildren.length, newChildren.length);
 
@@ -166,9 +135,9 @@ function patchChildrenByIndex(domNode, oldChildren, newChildren) {
     const oldChild = oldChildren[i];
     const newChild = newChildren[i];
 
-    if (!oldChild) {
+    if (!oldChild) { //new child was added
       domNode.appendChild(createDOMNode(newChild));
-    } else if (!newChild) {
+    } else if (!newChild) { //old child was removed
       domNode.removeChild(domNode.childNodes[i]);
     } else {
       patch(domNode.childNodes[i], oldChild, newChild);
@@ -176,20 +145,20 @@ function patchChildrenByIndex(domNode, oldChildren, newChildren) {
   }
 }
 
-// ─── Attribute helpers ────────────────────────────────────────────────────
+// attribute helpers
 
 function setAttrs(el, attrs) {
-  Object.entries(attrs).forEach(([key, value]) => {
+  Object.entries(attrs).forEach(([key, value]) => { //// converts the attrs object into an array of [key, value] pairs.
     applyAttr(el, key, value);
   });
 }
 
 function patchAttrs(el, oldAttrs, newAttrs) {
-  // Remove attrs that are gone
+  // remove attrs that are gone
   Object.keys(oldAttrs).forEach((key) => {
     if (!(key in newAttrs)) removeAttr(el, key, oldAttrs[key]);
   });
-  // Add / update
+
   Object.entries(newAttrs).forEach(([key, value]) => {
     if (oldAttrs[key] !== value) applyAttr(el, key, value, oldAttrs[key]);
   });
@@ -209,15 +178,12 @@ function applyAttr(el, key, value, oldValue) {
     return;
   }
 
-  // "key" is reconciliation metadata only — never touch the real DOM with it
+  // skip setting anything for "key" because it's used only for internal tracking, not actual DOM attributes.
   if (key === "key") {
     return;
   }
 
-  // Form-control LIVE PROPERTIES must be set as properties, not attributes.
-  // Once a checkbox/input has been touched, the browser renders from the
-  // property (el.checked / el.value), not from the HTML attribute — so
-  // setAttribute('checked', ...) silently stops affecting what's on screen.
+  // For form-related properties, set the property directly
   if (key === "checked" || key === "value" || key === "disabled" || key === "selected") {
     el[key] = value;
     if (typeof value === "boolean") {
@@ -227,14 +193,13 @@ function applyAttr(el, key, value, oldValue) {
     return;
   }
 
-  // Other boolean attrs
   if (typeof value === "boolean") {
     if (value) el.setAttribute(key, "");
     else el.removeAttribute(key);
     return;
   }
 
-  // className convenience
+  // sets the actual class attribute in the DOM.
   if (key === "className") {
     el.setAttribute("class", value);
     return;

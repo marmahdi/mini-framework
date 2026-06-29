@@ -1,43 +1,24 @@
 // /framework/component.js
-/**
- * component.js — Reactive Component
- *
- * Connects a store to a view function and handles re-rendering automatically.
- * When store state changes, the component diffs the old and new vnodes
- * and patches only what changed in the DOM.
- *
- * Usage:
- *   import { createComponent } from './component.js';
- *
- *   const Counter = createComponent({
- *     store,
- *     view(state) {
- *       return createElement('div', {},
- *         createElement('p', {}, state.count),
- *         createElement('button', { onClick: () => store.setState({ count: state.count + 1 }) }, '+')
- *       );
- *     }
- *   });
- *
- *   Counter.mount(document.getElementById('app'));
- */
 
+// connects a store to a view function and handles re-rendering
+// when store state changes, the component diffs the old and new vnodes and patches only what changed in the DOM
+ 
 import { patch, createDOMNode } from "./dom.js";
 
 export function createComponent({ store, view }) {
   let container = null;
-  let currentVnode = null;
+  let currentVnode = null; // stores the last virtual node rendered
 
+  // responsible for rendering or updating the DOM based on the current state
   function _render() {
     const state = store.getState();
-    const newVnode = view(state);
+    const newVnode = view(state); // returns a new virtual DOM node
 
+    // if doesn't exist then this is first render, if it does then update using patch
     if (!currentVnode) {
-      // First render
       const node = createDOMNode(newVnode);
       container.appendChild(node);
     } else {
-      // Subsequent renders — diff and patch
       patch(currentVnode._el, currentVnode, newVnode);
     }
 
@@ -49,7 +30,7 @@ export function createComponent({ store, view }) {
 
   return {
     mount(el) {
-      container = el;
+      container = el; // sets the container reference to the provided DOM el.
       _render();
     },
   };

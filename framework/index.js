@@ -1,11 +1,5 @@
 // /framework/
-/**
- * index.js — Framework entry point
- *
- * Import everything you need from one place:
- *
- *   import { createElement, createStore, createRouter, on, emit, createComponent } from '../framework/index.js';
- */
+// re-exports everything from one place so the app only needs one import.
 
 export { createElement, render, patch, createDOMNode } from "./dom.js";
 export { createStore } from "./store.js";

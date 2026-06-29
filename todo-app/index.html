@@ -5,13 +5,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TodoMVC — Mini Framework</title>
     <link rel="stylesheet" href="styles/todo.css" />
+    <style>
+      /* router demo pages (anything outside the todo app)*/
+      .route-page {
+        max-width: 600px;
+        margin: 60px auto;
+        padding: 40px;
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        text-align: center;
+      }
+      .route-page h1 {
+        font-size: 2rem;
+        color: #333;
+        margin-bottom: 12px;
+      }
+      .route-page p {
+        color: #666;
+        margin-bottom: 24px;
+      }
+      .route-nav {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+        margin-bottom: 40px;
+        flex-wrap: wrap;
+      }
+      .route-nav a {
+        padding: 8px 18px;
+        border-radius: 6px;
+        background: #6c63ff;
+        color: white;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        transition: opacity 0.15s;
+      }
+      .route-nav a:hover { opacity: 0.8; }
+      .route-nav a.active { background: #333; }
+
+      /* Hide/show sections based on whether router is active */
+      .todoapp { display: none; }
+      .todoapp.visible { display: block; }
+    </style>
   </head>
   <body>
-    <section class="todoapp">
+
+    <!-- Router renders into this div for all non-todo routes -->
+    <div id="router-root"></div>
+
+    <!-- The todo app lives here, shown only on the "/" route -->
+    <section class="todoapp" id="todo-mount">
       <div id="app"></div>
     </section>
 
-    <footer class="info">
+    <footer class="info" id="todo-info" style="display:none">
       <p>Double-click to edit a todo</p>
       <p>Built with <strong>mini-framework</strong></p>
     </footer>

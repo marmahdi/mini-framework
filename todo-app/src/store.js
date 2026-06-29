@@ -1,28 +1,19 @@
 // todo-app/src/store.js
-/**
- * store.js — Todo app state
- *
- * Shape:
- *   {
- *     todos: [{ id, text, completed }],
- *     filter: 'all' | 'active' | 'completed'
- *   }
- */
 
 import { createStore } from "../../framework/index.js";
 
-let nextId = 1;
+let nextId = 1; // used to assign unique IDs to each new todo item
 
 export const store = createStore({
-  todos: [],
+  todos: [], // hold todo items
   filter: "all",
 });
 
-// ─── Actions ─────────────────────────────────────────────────────────────────
+// Actions
 
 export function addTodo(text) {
   const trimmed = text.trim();
-  if (!trimmed) return;
+  if (!trimmed) return; // trimmed text is empty
 
   store.setState((state) => ({
     todos: [...state.todos, { id: nextId++, text: trimmed, completed: false }],
@@ -31,10 +22,12 @@ export function addTodo(text) {
 
 export function removeTodo(id) {
   store.setState((state) => ({
+    // uses .filter() to create a new array without the todo matching the id
     todos: state.todos.filter((t) => t.id !== id),
   }));
 }
 
+// toggles the completed status of a specific todo
 export function toggleTodo(id) {
   store.setState((state) => ({
     todos: state.todos.map((t) =>
@@ -71,7 +64,7 @@ export function editTodo(id, text) {
   }));
 }
 
-// ─── Selectors ────────────────────────────────────────────────────────────────
+// Selectors
 
 export function getVisible(state) {
   if (state.filter === "active") return state.todos.filter((t) => !t.completed);
